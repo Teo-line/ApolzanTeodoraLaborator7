@@ -16,6 +16,12 @@ public partial class ListEntryPage : ContentPage
         base.OnAppearing();
         collectionView.ItemsSource = await database.GetShopListsAsync();
     }
+
+    async void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        collectionView.ItemsSource = await database.GetShopListsByDescriptionAsync(e.NewTextValue);
+    }
+
     async void OnShopListAddedClicked(object? sender, EventArgs e)
     {
         await Shell.Current.GoToAsync(nameof(ListPage), new Dictionary<string,

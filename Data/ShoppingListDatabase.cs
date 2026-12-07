@@ -25,6 +25,24 @@ namespace ApolzanTeodoraLaborator7.Data
             .OrderByDescending(s => s.Date)
             .ToListAsync();
         }
+
+        public async Task<List<ShopList>> GetShopListsByDescriptionAsync(string description)
+        {
+            var db = await GetConnectionAsync();
+
+            if (string.IsNullOrWhiteSpace(description))
+            {
+                return await db.Table<ShopList>()
+                    .OrderByDescending(s => s.Date)
+                    .ToListAsync();
+            }
+
+            return await db.Table<ShopList>()
+            .Where(s => s.Description.Contains(description))
+            .OrderByDescending(s => s.Date)
+            .ToListAsync();
+        }
+
         public async Task<ShopList?> GetShopListAsync(int id)
         {
             var db = await GetConnectionAsync();
