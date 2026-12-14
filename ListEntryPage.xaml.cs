@@ -5,23 +5,32 @@ namespace ApolzanTeodoraLaborator7;
 
 public partial class ListEntryPage : ContentPage
 {
-    readonly ShoppingListDatabase database;
-    public ListEntryPage(ShoppingListDatabase database)
+    readonly IShopListService service;
+    List<ShopList> allShopLists = new();
+    public ListEntryPage(IShopListService service)
     {
         InitializeComponent();
-        this.database = database;
+        this.service = service;
     }
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        collectionView.ItemsSource = await database.GetShopListsAsync();
+        if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
+        {
+            await DisplayAlertAsync("Fără conexiune",
+            "Verificați conexiunea la internet.", "OK");
+            return;
+        }
+        try
+        {
+            collectionView.ItemsSource = await service.GetShopListsAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            await DisplayAlertAsync("Eroare",
+            $"Listele nu au putut fi încărcate: {ex.Message}", "OK");
+        }
     }
-
-    async void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
-    {
-        collectionView.ItemsSource = await database.GetShopListsByDescriptionAsync(e.NewTextValue);
-    }
-
     async void OnShopListAddedClicked(object? sender, EventArgs e)
     {
         await Shell.Current.GoToAsync(nameof(ListPage), new Dictionary<string,
@@ -30,6 +39,24 @@ public partial class ListEntryPage : ContentPage
             ["ShopList"] = new ShopList()
         });
     }
+
+    void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        var searchTerm = e.NewTextValue;
+
+        if (string.IsNullOrWhiteSpace(searchTerm))
+        {
+            collectionView.ItemsSource = allShopLists;
+        }
+        else
+        {
+            collectionView.ItemsSource = allShopLists
+                .Where(s => s.Description != null &&
+                            s.Description.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+    }
+
     async void OnSelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (e.CurrentSelection.FirstOrDefault() is not ShopList slist)
