@@ -23,7 +23,7 @@ public partial class ListEntryPage : ContentPage
         }
         try
         {
-            collectionView.ItemsSource = await service.GetShopListsAsync();
+            await LoadShopListsAsync();
         }
         catch (HttpRequestException ex)
         {
@@ -40,20 +40,34 @@ public partial class ListEntryPage : ContentPage
         });
     }
 
-    void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
+    private async Task LoadShopListsAsync()
     {
-        var searchTerm = e.NewTextValue;
+        allShopLists = await service.GetShopListsAsync();
+        collectionView.ItemsSource = allShopLists;
+    }
 
-        if (string.IsNullOrWhiteSpace(searchTerm))
+    async void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        string searchText = e.NewTextValue ?? "";
+
+        try
         {
-            collectionView.ItemsSource = allShopLists;
+            if (string.IsNullOrWhiteSpace(searchText))
+            {
+                await LoadShopListsAsync();
+            }
+            else
+            {
+                var results = await service.SearchShopListsAsync(searchText);
+                collectionView.ItemsSource = results;
+            }
         }
-        else
+        catch (HttpRequestException ex)
         {
-            collectionView.ItemsSource = allShopLists
-                .Where(s => s.Description != null &&
-                            s.Description.Contains(searchTerm, StringComparison.OrdinalIgnoreCase))
-                .ToList();
+            await DisplayAlertAsync(
+                "Eroare",
+                $"Căutarea nu a putut fi efectuată: {ex.Message}",
+                "OK");
         }
     }
 
@@ -67,6 +81,28 @@ public partial class ListEntryPage : ContentPage
         {
             ["ShopList"] = slist
         });
+    }
+
+    async void OnRefreshing(object? sender, EventArgs e)
+    {
+        try
+        {
+            await LoadShopListsAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            await DisplayAlertAsync(
+                "Eroare",
+                $"Listele nu au putut fi reîncărcate: {ex.Message}",
+                "OK");
+        }
+        finally
+        {
+            if (sender is RefreshView refreshView)
+            {
+                refreshView.IsRefreshing = false;
+            }
+        }
     }
 }
 
